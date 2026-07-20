@@ -1,0 +1,25 @@
+# Local Docker Desktop override: Traefik only (no Tailscale, local proxy net).
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+
+services:
+  traefik:
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+      - "127.0.0.1:8080:8080"
+    volumes: !override
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /opt/stacks/traefik/letsencrypt:/letsencrypt
+      - /opt/stacks/traefik/dynamic:/dynamic
+      - /opt/stacks/traefik/logs:/logs
+    networks: !override
+      - proxy
+
+  # Keep definition out of local runs (no Tailscale on Desktop).
+  tailscale-traefik: !reset null
+
+networks:
+  proxy: !override
+    name: proxy
+    # local-created; not external

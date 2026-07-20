@@ -1,0 +1,19 @@
+# Secrets
+.env
+secrets/cloudflare/*.api-token
+dynamic/*.crt
+dynamic/*.key
+*.pem
+
+# Runtime volumes / state (never commit)
+letsencrypt/
+logs/
+tailscale-state/
+acme.json
+*.log
+
+# Backup / editor noise
+docker-compose.yml.bak
+.DS_Store
+*~
+*.swp

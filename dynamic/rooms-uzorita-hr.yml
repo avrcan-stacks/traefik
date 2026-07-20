@@ -1,0 +1,2 @@
+# Uzorita Django API/admin is routed via Docker labels on uzorita-django (proxy network).
+# Frontend: rooms-frontend / rooms-media labels in frontend/docker-compose.yml.

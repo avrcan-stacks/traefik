@@ -1,0 +1,6 @@
+# Omogućuje javni pristup tcp/80 i tcp/443 na origin IP (Hetzner).
+# Potrebno za eRačun hostove s DNS-only A zapisom (bez Cloudflare proxy):
+#   mps.racunai.hr, as4-test.racunai.hr
+#
+# Primjena: /opt/stacks/traefik/scripts/apply-cloudflare-origin-guard.sh
+# Ukloni ovu datoteku i ponovno pokreni skriptu da se vrati CF-only origin guard.

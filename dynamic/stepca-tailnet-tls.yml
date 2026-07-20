@@ -1,0 +1,4 @@
+tls:
+  certificates:
+    - certFile: /dynamic/wildcard.tailnet.crt
+      keyFile: /dynamic/wildcard.tailnet.key

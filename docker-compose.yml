@@ -1,0 +1,155 @@
+services:
+  traefik:
+    image: traefik:v3.6.7
+    container_name: traefik
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    env_file:
+      - .env
+    environment:
+      # Docker Engine 29+ enforces minimum API version 1.44; Traefik's Docker client
+      # may default to 1.24 unless explicitly set.
+      - DOCKER_API_VERSION=1.44
+    command:
+      # Providers
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.file.directory=/dynamic
+      - --providers.file.watch=true
+      - --experimental.plugins.crowdsec-bouncer-traefik-plugin.modulename=github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
+      - --experimental.plugins.crowdsec-bouncer-traefik-plugin.version=v1.4.5
+
+      # EntryPoints
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.stun.address=:3478/udp
+      - --entryPoints.web.forwardedHeaders.trustedIPs=173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32
+      - --entryPoints.websecure.forwardedHeaders.trustedIPs=173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32
+      - --entryPoints.web.transport.respondingTimeouts.readTimeout=3600s
+      - --entryPoints.web.transport.respondingTimeouts.writeTimeout=3600s
+      - --entryPoints.web.transport.respondingTimeouts.idleTimeout=3600s
+      - --entryPoints.websecure.transport.respondingTimeouts.readTimeout=3600s
+      - --entryPoints.websecure.transport.respondingTimeouts.writeTimeout=3600s
+      - --entryPoints.websecure.transport.respondingTimeouts.idleTimeout=3600s
+      - --entrypoints.websecure.http.middlewares=crowdsec-bouncer@file
+
+      # HTTP -> HTTPS redirect
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+
+      # ACME (Let's Encrypt) - DNS challenge (Cloudflare)
+      - --certificatesresolvers.le.acme.email=${LE_EMAIL}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.le.acme.dnschallenge=true
+      - --certificatesresolvers.le.acme.dnschallenge.provider=hetzner
+      - --certificatesresolvers.le.acme.dnschallenge.delaybeforecheck=20
+
+      # ACME (Cloudflare DNS challenge)
+      - --certificatesresolvers.lecf.acme.email=${LE_EMAIL}
+      - --certificatesresolvers.lecf.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.lecf.acme.dnschallenge=true
+      - --certificatesresolvers.lecf.acme.dnschallenge.provider=cloudflare
+      - --certificatesresolvers.lecf.acme.dnschallenge.delaybeforecheck=20
+      - --certificatesresolvers.cloudflare.acme.email=${LE_EMAIL}
+      - --certificatesresolvers.cloudflare.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.cloudflare.acme.dnschallenge=true
+      - --certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare
+      - --certificatesresolvers.cloudflare.acme.dnschallenge.delaybeforecheck=20
+
+      # ACME HTTP-01 (port 80) — for hosts whose DNS A/AAAA already points to this Traefik
+      - --certificatesresolvers.lehttp.acme.email=${LE_EMAIL}
+      - --certificatesresolvers.lehttp.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.lehttp.acme.httpchallenge.entrypoint=web
+
+      # Logs
+      - --accesslog=true
+      - --accesslog.filepath=/logs/access.log
+      - --accesslog.format=json
+      - --accesslog.fields.defaultmode=drop
+      - --accesslog.fields.names.StartUTC=drop
+      - --accesslog.fields.names.Duration=keep
+      - --accesslog.fields.names.OriginStatus=keep
+      - --accesslog.fields.names.RequestMethod=keep
+      - --accesslog.fields.names.RequestPath=keep
+      - --accesslog.fields.names.ClientAddr=keep
+      - --accesslog.fields.names.RouterName=keep
+      - --accesslog.fields.headers.defaultmode=drop
+      - --log.level=INFO
+
+      # Dashboard/API (samo lokalno na 127.0.0.1:8080)
+      - --api.dashboard=true
+      - --api.insecure=true
+    ports:
+      - "80:80"
+      - "443:443"
+      - "3478:3478/udp"
+      - "41641:41641/udp"
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./letsencrypt:/letsencrypt
+      - ./dynamic:/dynamic
+      - ./logs:/logs
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.middlewares.crowdsec-bouncer.plugin.crowdsec-bouncer-traefik-plugin.enabled=true
+      - traefik.http.middlewares.crowdsec-bouncer.plugin.crowdsec-bouncer-traefik-plugin.crowdsecMode=stream
+      - traefik.http.middlewares.crowdsec-bouncer.plugin.crowdsec-bouncer-traefik-plugin.crowdsecLapiScheme=http
+      - traefik.http.middlewares.crowdsec-bouncer.plugin.crowdsec-bouncer-traefik-plugin.crowdsecLapiHost=crowdsec:8080
+      - traefik.http.middlewares.crowdsec-bouncer.plugin.crowdsec-bouncer-traefik-plugin.crowdsecLapiKey=${CROWDSEC_LAPI_KEY_TRAEFIK:-change-me-traefik-key}
+      - traefik.http.middlewares.crowdsec-bouncer.plugin.crowdsec-bouncer-traefik-plugin.httpTimeoutSeconds=10
+      - traefik.http.middlewares.crowdsec-bouncer.plugin.crowdsec-bouncer-traefik-plugin.forwardedHeadersTrustedIPs=173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32
+      - traefik.http.middlewares.crowdsec-bouncer.plugin.crowdsec-bouncer-traefik-plugin.crowdsecAppsecEnabled=false
+
+  tailscale-traefik:
+    image: tailscale/tailscale:latest
+    container_name: tailscale-traefik
+    depends_on:
+      - traefik
+    network_mode: "service:traefik"
+    env_file:
+      - .env
+    environment:
+      TS_HOSTNAME: traefik-tail
+      TS_LOGIN_SERVER: https://hs-control.qubitsecured.online
+      TS_DERP_DISABLED: "false"
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - ./tailscale-state:/var/lib/tailscale
+    restart: unless-stopped
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        set -euo pipefail
+        mkdir -p /var/run/tailscale
+        # Bind a stable UDP port so peers can connect directly (otherwise Docker NAT + random port => DERP relay).
+        tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/var/run/tailscale/tailscaled.sock --port=41641 &
+        TS_PID=$$!
+        export TAILSCALED_SOCK=/var/run/tailscale/tailscaled.sock
+        for i in $$(seq 1 40); do
+          if tailscale --socket=$${TAILSCALED_SOCK} status >/dev/null 2>&1; then
+            break
+          fi
+          sleep 0.5
+        done
+        tailscale --socket=$${TAILSCALED_SOCK} up \
+          --authkey=$${TS_AUTHKEY_TRAEFIK} \
+          --hostname=$${TS_HOSTNAME} \
+          --login-server=$${TS_LOGIN_SERVER} \
+          --accept-dns=false \
+          --accept-routes=false
+        wait $${TS_PID}
+
+networks:
+  proxy:
+    external: true
