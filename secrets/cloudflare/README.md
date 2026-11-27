@@ -40,8 +40,13 @@ This folder stores **one Cloudflare API token per domain**.
 - **Purpose**: DNS management for zone `stay.hr` (currently a copy of the multi-zone certbot token until a zone-scoped token is issued).
 - **Used for**: Mail DNS (`mail.stay.hr`, MX, SPF, DMARC, DKIM TXT) and stay.hr stack scripts.
 
+### omnimsg.io
+
+- **Zone**: active (`darl` / `elinore.ns.cloudflare.com`); no dedicated per-zone token yet.
+- **DNS API / ACME**: use `cloudflare_certbot_allzones.api-token` (Traefik `lecf`).
+- **Public API host**: `api.omnimsg.io` → `dedicated-hel1` (`65.108.196.92` / `2a01:4f9:1a:9840::2`), proxied.
+
 ### Notes
 
 - Keep token files mode `600` (root-readable only).
 - Prefer scoping each token to a single zone with the minimum permissions needed (usually Zone:Read + DNS:Edit).
-

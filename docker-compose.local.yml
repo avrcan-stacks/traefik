@@ -16,9 +16,6 @@ services:
     networks: !override
       - proxy
 
-  # Keep definition out of local runs (no Tailscale on Desktop).
-  tailscale-traefik: !reset null
-
 networks:
   proxy: !override
     name: proxy

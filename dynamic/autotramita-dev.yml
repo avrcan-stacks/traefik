@@ -1,0 +1,16 @@
+# Bootstrap a wildcard certificate and provide a low-priority fallback for DEV.
+# Application routers have higher priority and override this router.
+http:
+  routers:
+    autotramita-dev-fallback:
+      rule: 'HostRegexp(`^.+\.dev\.autotramita\.es$`)'
+      entryPoints:
+        - websecure
+      priority: 1
+      service: noop@internal
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: dev.autotramita.es
+            sans:
+              - '*.dev.autotramita.es'
