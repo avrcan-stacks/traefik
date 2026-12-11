@@ -103,6 +103,7 @@ services:
       - ./logs:/logs
     networks:
       - proxy
+      - central-keycloak-edge
     labels:
       - traefik.enable=true
       - traefik.http.middlewares.crowdsec-bouncer.plugin.crowdsec-bouncer-traefik-plugin.enabled=true
@@ -116,4 +117,6 @@ services:
 
 networks:
   proxy:
+    external: true
+  central-keycloak-edge:
     external: true
