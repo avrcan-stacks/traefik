@@ -81,6 +81,7 @@ services:
       - --accesslog.fields.names.OriginStatus=keep
       - --accesslog.fields.names.RequestMethod=keep
       - --accesslog.fields.names.RequestPath=keep
+      - --accesslog.fields.queryparameters.defaultmode=drop
       - --accesslog.fields.names.ClientAddr=keep
       - --accesslog.fields.names.RouterName=keep
       - --accesslog.fields.headers.defaultmode=drop
