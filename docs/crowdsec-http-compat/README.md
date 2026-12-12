@@ -77,7 +77,7 @@ Operators: CrowdSec stack (steps 1, 3-5), Traefik stack (step 2). Do not change 
 | 0 | Owner decisions, section 7 | n/a | n/a |
 | 1 | CrowdSec: install `http-never-ban.yaml` (with the owner's addresses). **Put the HTTP scenarios in simulation mode first**: `cscli simulation enable <scenario>` for each HTTP/CVE scenario (loop in `lab/sim-test.sh`; **not** the SSH ones). Reload: `docker kill -s HUP crowdsec` | `cscli parsers list` shows `local/http-never-ban`; `cscli simulation status` lists HTTP only; CrowdSec still running, acquisition metrics unchanged | `cscli simulation disable ...`; delete the parser file; HUP |
 | 2 | Traefik: apply the two-flag commit, `docker compose up -d traefik` (recreates Traefik only; `tailscale-traefik` untouched). One brief restart of every site | Traefik healthy; one benign request: log line has `ClientHost` and `DownstreamStatus`, no query marker; CrowdSec acquisition read/parsed rising, unparsed near 17; sites answer; Keycloak and Headscale health 200 | revert the two flags, recreate Traefik |
-| 3 | Observe 24-48 h **in simulation**: alerts are recorded, bouncers receive nothing (lab: 12 alerts, `simulated: true`, bouncer API `null`) | `cscli alerts list`: no owner/Dell/monitoring/tailnet/Cloudflare-edge address; rate near the estimate; per-router review; extend the never-ban list | n/a |
+| 3 | Observe **24 h** in simulation: alerts are recorded, bouncers receive nothing (lab: 12 alerts, `simulated: true`, bouncer API `null`) | `cscli alerts list`: no owner/Dell/monitoring/tailnet/Cloudflare-edge address; rate near the estimate; per-router review; extend the never-ban list | n/a |
 | 4 | Owner approves enforcement: `cscli simulation disable` for the HTTP scenarios, HUP | decisions appear; spot-check one synthetic ban; no decision inside Cloudflare or tailnet ranges | re-enable simulation (stops new bans); remove HTTP decisions, below |
 | 5 | QE-PORTAL-06 step 4 only: after the relay creates (or an operator creates) `headscale-registration.log`, install the acquisition file, HUP | acquisition metrics show the file read and parsed | delete the file, HUP |
 
@@ -93,20 +93,51 @@ tailnet range (this would be an outage for that edge, treat as incident); Traefi
 
 `ClientHost` records the visitor's IP for Cloudflare-proxied requests (today the log holds only Cloudflare edge
 addresses for them). It is the minimum CrowdSec needs and nothing else is added. `access.log` is 3.3 GB and has not been
-rotated since 2026-11-19, so the retention period is currently unbounded. Decide a retention before step 2
-(same decision as QE-PORTAL-06 owner item 6). Existing lines are unchanged.
+rotated since 2026-11-19, so the retention period is currently unbounded. Existing lines are unchanged.
 
-## 7. Remaining activation requirements (owner)
+**Proposed retention: 30 days** for `access.log` (daily rotation, 30 rotated files, compressed), in force before step 2
+so that no visitor IP is kept longer than 30 days. Rotation must not be introduced silently: it is part of the owner
+approval, runs in the same window, and the first rotation is a verification step (Traefik keeps writing to the new file,
+CrowdSec acquisition counters keep rising, no lines lost). The rotation mechanics (reopen on signal versus copy and
+truncate) are **not tested** here and the choice is made by the Traefik operator in the window. The rotated files that
+already exist (3.3 GB, pre-change, only edge addresses) are covered by the same 30-day rule once the owner approves it.
 
-1. Approve the two-flag Traefik change, a window, and who runs each step (separate operators).
-2. Supply the addresses that must never be banned: the Dell's public address, monitoring probes, owner addresses
-   beyond the two already whitelisted for SSH. These are **not** known from the repository and were not guessed.
-3. Approve the staged approach (simulation first, enforcement as step 4) or say that enforcement may start at step 2.
-4. Accept that an HTTP ban acts on every site behind Traefik and, for direct connections, on every port including SSH.
-5. Decide `access.log` retention/rotation (section 6).
-6. For QE-PORTAL-06: confirm the acquisition line and that this issue's gates G3 are met.
+## 7. Trusted addresses (identified from evidence, none guessed, no existing exception widened)
 
-## 8. What was not tested
+`local/admin-whitelist` (two SSH admin addresses) and `crowdsecurity/whitelists` (private ranges) stay unchanged. They
+already apply to HTTP events once `source_ip` exists. Read-only evidence, last 400k access-log lines (about 4.5 days),
+counts only, no address values recorded:
+
+| Source class | Evidence | Needed in `http-never-ban.yaml`? |
+|---|---|---|
+| Private ranges | 121k lines (about 30%) | No. Already whitelisted |
+| Cloudflare edge | 264k lines; the existing CDN postoverflow handles them; ban of an edge is an incident | No. Not whitelisted; the visitor behind it is what is judged |
+| Two SSH admin addresses | 0 lines in this window | No. Already whitelisted, unchanged |
+| Tailnet `100.64.0.0/10`, `fd7a:115c:a1e0::/48` | 0 lines in this window; prefixes equal `config/config.yaml` of Headscale; not whitelisted by default | **Owner decision.** No evidence of need today. Listed because a ban of a tailnet address would cut the admin path. Narrower option: omit, and let the 24 h simulation show whether any appears |
+| This server's own public addresses (2) | 29 direct lines, 16 on the Headscale router: the host calls its own public name | **Yes, required.** Take them from the host interfaces at install time (`ip -o addr show scope global`, non-private only); the owner confirms the list |
+| The Dell's public egress address | The Headscale control host is **not** behind Cloudflare (DNS points at this server), so the Dell arrives as its own public address, and an HTTP ban would also block it on every port. Its value is **not in the repository or a log**: 69 distinct direct sources hit the Headscale router, so it cannot be told apart | **Yes, required. Owner supplies.** Read it from the Dell at the window (address changes if the link is dynamic) |
+| Monitoring or uptime probes | No monitoring container is running here; external probes are unknown | **Owner supplies, or states there are none** |
+
+Nothing is added for any address the owner does not confirm. An address never confirmed stays out, and the 24 h
+simulation shows whether it would have been banned.
+
+## 8. Consolidated owner approval (one decision, all outstanding items)
+
+Posted on traefik#2. Proposed approach: **simulation first, 24 h observation, 30-day access-log retention.**
+
+| # | Decision | Proposed answer |
+|---|---|---|
+| A1 | Two-flag Traefik change, merge PR #3 | Approve |
+| A2 | Window, and who runs each step (CrowdSec operator: steps 1, 3-5; Traefik operator: step 2 and rotation) | Owner names |
+| A3 | Rollout mode | Simulation first (step 1), 24 h observation (step 3), enforcement only after a separate approval (step 4) |
+| A4 | Trusted addresses (section 7) | Owner supplies the Dell, monitoring (or none), confirms this server's two public addresses, decides tailnet range |
+| A5 | Accept blast radius: an HTTP ban acts on every site behind Traefik and, for direct connections, every port including SSH | Accept |
+| A6 | `access.log` retention | 30 days, rotation in the same window |
+| A7 | QE-PORTAL-06 gate G3: relay-log acquisition file, additive, step 5 only after the relay log exists | Confirm |
+
+Approval of A1-A7 authorises steps 0-3 only. Step 4 (enforcement) needs its own approval after the observation.
+
+## 9. What was not tested
 
 - The Traefik CrowdSec bouncer plugin and the firewall bouncer enforcing real decisions (lab bouncer API only).
 - Cloudflare behavior; the lab stands in for it with a trusted-proxy address and the published edge ranges.
@@ -114,7 +145,7 @@ rotated since 2026-11-19, so the retention period is currently unbounded. Decide
   treated two ways, 332 and 456 alerts). It bounds the count; it does not identify real people or hosts.
 - Parser or scenario updates from the hub after this date.
 
-## 9. Reproduce
+## 10. Reproduce
 
 `lab/prepare.sh` builds the inputs from the running CrowdSec container, read-only (rule files only; no database,
 credentials or bouncer keys). Every test then runs with `--network none` on throwaway copies:

@@ -5,8 +5,9 @@ description: "Owner-approved sources that must never be banned: tailnet range, H
 whitelist:
   reason: "owner-approved never-ban list (traefik#2)"
   cidr:
-    - "100.64.0.0/10"          # tailnet IPv4 (Headscale prefix)
+    - "100.64.0.0/10"          # OWNER DECISION (README s.7): tailnet IPv4, Headscale prefix; delete both cidr lines to omit
     - "fd7a:115c:a1e0::/48"    # tailnet IPv6 (Headscale prefix)
-  # ip:                        # OWNER TO SUPPLY, one per line, before activation:
-  #   - "<the Dell's public egress address>"
-  #   - "<uptime/monitoring probe address>"
+  # ip:                        # one per line, before activation (README section 7). None is filled in here:
+  #   - "<this server's public addresses, from the host interfaces, owner confirms>"
+  #   - "<the Dell's public egress address: OWNER SUPPLIES>"
+  #   - "<monitoring probe address: OWNER SUPPLIES, or none>"
