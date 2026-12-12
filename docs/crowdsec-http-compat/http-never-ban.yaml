@@ -1,0 +1,12 @@
+# PROPOSAL (not installed). Never raise HTTP/SSH alerts for these sources.
+# Install as a local parser: /etc/crowdsec/parsers/s02-enrich/http-never-ban.yaml (beside local/admin-whitelist).
+name: local/http-never-ban
+description: "Owner-approved sources that must never be banned: tailnet range, Headscale clients, monitoring"
+whitelist:
+  reason: "owner-approved never-ban list (traefik#2)"
+  cidr:
+    - "100.64.0.0/10"          # tailnet IPv4 (Headscale prefix)
+    - "fd7a:115c:a1e0::/48"    # tailnet IPv6 (Headscale prefix)
+  # ip:                        # OWNER TO SUPPLY, one per line, before activation:
+  #   - "<the Dell's public egress address>"
+  #   - "<uptime/monitoring probe address>"

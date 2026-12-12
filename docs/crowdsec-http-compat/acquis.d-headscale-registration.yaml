@@ -1,0 +1,7 @@
+# PROPOSAL (not installed). Additive CrowdSec acquisition for the Headscale registration relay log
+# (QE-PORTAL-06). Install as /etc/crowdsec/acquis.d/headscale-registration.yaml ONLY after the relay has
+# created (or an operator has touched) the file, then reload with SIGHUP. See README.md, step C.
+filenames:
+  - /logs/traefik/headscale-registration.log
+labels:
+  type: traefik
