@@ -83,6 +83,9 @@ services:
       - --accesslog.fields.names.RequestPath=keep
       - --accesslog.fields.queryparameters.defaultmode=drop
       - --accesslog.fields.names.ClientAddr=keep
+      # CrowdSec HTTP compatibility (traefik#2): source address and status as CrowdSec's traefik parser reads them.
+      - --accesslog.fields.names.ClientHost=keep
+      - --accesslog.fields.names.DownstreamStatus=keep
       - --accesslog.fields.names.RouterName=keep
       - --accesslog.fields.headers.defaultmode=drop
       - --log.level=INFO
