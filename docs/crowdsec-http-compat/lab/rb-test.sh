@@ -17,6 +17,9 @@ echo "decisions before rollback:"; cscli decisions list -o raw 2>/dev/null | cut
 echo "== rollback: delete only HTTP-scenario decisions"
 for s in $(cscli scenarios list -o raw 2>/dev/null | cut -d, -f1 | grep -E "^(crowdsecurity/(http-|CVE-|apache_|spring4|vmware|f5-|fortinet|grafana|jira|thinkphp|netgear)|LePresidente/|ltsich/)"); do cscli decisions delete -s $s >/dev/null 2>&1; done
 echo "decisions after rollback:"; cscli decisions list -o raw 2>/dev/null | cut -d, -f3,4,5 | sort | uniq -c
-if cscli decisions list -o raw 2>/dev/null | grep -q "ssh-" && ! cscli decisions list -o raw 2>/dev/null | grep -q -E "http-|CVE-"; then echo "ASSERT PASS: ssh decision kept, http decisions removed"; else echo "ASSERT FAIL"; fi
-' 2>&1 | grep -v -E "level=(warning|info)"
-rm -rf $W
+if cscli decisions list -o raw 2>/dev/null | grep -q "ssh-" && ! cscli decisions list -o raw 2>/dev/null | grep -q -E "http-|CVE-"; then echo "ASSERT PASS: ssh decision kept, http decisions removed"; else echo "ASSERT FAIL"; exit 1; fi
+' >$W.out 2>&1
+rc=$?
+grep -v -E "level=(warning|info)" $W.out
+rm -rf $W $W.out
+exit $rc

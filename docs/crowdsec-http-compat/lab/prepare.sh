@@ -14,6 +14,6 @@ printf 'url: http://127.0.0.1:8080\nlogin: lab\npassword: lab-not-a-secret-1\n' 
 sed -i '/online_client:/,/credentials_path: \/etc\/crowdsec\/\/online_api_credentials.yaml/d' etc/config.yaml
 for f in cloudflare_ips cloudflare_ip6s; do docker run --rm --entrypoint cat $IMG /staging/var/lib/crowdsec/data/$f.txt; echo; done > cf-nets.txt
 # lab-only variant of the proposed never-ban list: adds a documentation address standing in for the owner/Dell
-sed -e 's/^  # ip:.*/  ip:/' -e 's/^  #   - "<the Dell.*/    - "203.0.113.10"/' ../http-never-ban.yaml | grep -v '^  #   - "<uptime' > lab-never-ban.parser.yaml
+sed -e 's/^  # ip:.*/  ip:/' -e 's/^  #   - "<the Dell.*/    - "203.0.113.10"/' ../http-never-ban.yaml | grep -v '^  #   - "<' > lab-never-ban.parser.yaml
 python3 -I mksyn.py after syn-after.log; python3 -I mksyn.py before syn-before.log; python3 -I mkssh.py syn-ssh.log
 echo ready
