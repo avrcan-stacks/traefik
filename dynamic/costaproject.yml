@@ -1,0 +1,27 @@
+http:
+  routers:
+    costaproject-frontend:
+      rule: 'Host(`costaproject.es`) || Host(`www.costaproject.es`)'
+      entryPoints:
+        - websecure
+      service: costaproject-frontend
+      middlewares:
+        - costaproject-noindex
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: costaproject.es
+            sans:
+              - www.costaproject.es
+
+  middlewares:
+    costaproject-noindex:
+      headers:
+        customResponseHeaders:
+          X-Robots-Tag: "noindex, nofollow"
+
+  services:
+    costaproject-frontend:
+      loadBalancer:
+        servers:
+          - url: http://costaproject-frontend:3000

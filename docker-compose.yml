@@ -107,6 +107,7 @@ services:
     networks:
       - proxy
       - central-keycloak-edge
+      - headscale-qe-edge
     labels:
       - traefik.enable=true
       - traefik.http.middlewares.crowdsec-bouncer.plugin.crowdsec-bouncer-traefik-plugin.enabled=true
@@ -122,4 +123,6 @@ networks:
   proxy:
     external: true
   central-keycloak-edge:
+    external: true
+  headscale-qe-edge:
     external: true

@@ -1,0 +1,27 @@
+# Review only. The existing file provider supplies the service and middlewares below.
+http:
+  routers:
+    central-keycloak-qubitendpoint-oidc:
+      rule: >-
+        Host(`auth.finestar.hr`) && (
+        ((Method(`GET`) || Method(`HEAD`)) && (
+        Path(`/realms/qubitendpoint/.well-known/openid-configuration`) ||
+        Path(`/realms/qubitendpoint/protocol/openid-connect/certs`) ||
+        Path(`/realms/qubitendpoint/login-actions/action-token`)
+        )) ||
+        (Method(`GET`) && (
+        Path(`/realms/qubitendpoint/protocol/openid-connect/auth`) ||
+        Path(`/realms/qubitendpoint/protocol/openid-connect/userinfo`) ||
+        Path(`/realms/qubitendpoint/login-actions/restart`)
+        )) ||
+        (Method(`POST`) && Path(`/realms/qubitendpoint/protocol/openid-connect/token`)) ||
+        ((Method(`GET`) || Method(`POST`)) && (
+        Path(`/realms/qubitendpoint/login-actions/authenticate`) ||
+        Path(`/realms/qubitendpoint/login-actions/required-action`)
+        ))
+        )
+      entryPoints: [websecure]
+      service: central-keycloak
+      middlewares: [central-keycloak-headers, central-keycloak-limits, central-keycloak-body]
+      tls:
+        certResolver: lecf

@@ -1,0 +1,41 @@
+# MCP-STAGING-01 Traefik file-provider alternative (PROPOSAL; do not copy into live configuration
+# without separate owner authorization). Equivalent to deploy/compose.traefik-labels.yml for a Traefik
+# that uses the file provider. Replace the three <OWNER INPUT> values; the install script never edits it.
+http:
+  routers:
+    orch-mcp-staging:
+      rule: "Host(`mcp.finestar.hr`) && (Path(`/mcp`) || Path(`/.well-known/oauth-protected-resource/mcp`))"  # PROPOSED hostname, TBD pending owner approval
+      entryPoints: ["websecure"]
+      tls:
+        certResolver: "lecf"
+      middlewares:
+        - orch-mcp-staging-body
+        - orch-mcp-staging-inflight
+        - orch-mcp-staging-ratelimit
+        - orch-mcp-staging-headers
+      service: orch-mcp-staging
+  middlewares:
+    orch-mcp-staging-body:
+      buffering:
+        maxRequestBodyBytes: 262144
+        memRequestBodyBytes: 262144
+    orch-mcp-staging-inflight:
+      inFlightReq:
+        amount: 16
+    orch-mcp-staging-ratelimit:
+      rateLimit:
+        average: 10
+        burst: 20
+    orch-mcp-staging-headers:
+      headers:
+        stsSeconds: 31536000
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: no-referrer
+  services:
+    orch-mcp-staging:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          # Reachable only if Traefik is attached to the internal orch-mcp-edge network.
+          - url: "http://orch-mcp-staging:8765"

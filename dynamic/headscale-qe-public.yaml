@@ -1,0 +1,66 @@
+# Review only. Traefik file-provider replacement for the host-only Docker router on
+# hs.qubitendpoint.com. Install together with headscale-compose.override.yaml, which puts
+# Headscale on a dedicated network with Traefik and removes the old router labels.
+# Anything on this host that matches no router below (API, Swagger, metrics, DERP) gets Traefik's
+# 404, which stays in the access log.
+http:
+  routers:
+    headscale-qe-client:
+      priority: 100
+      entryPoints: [websecure]
+      rule: >-
+        Host(`hs.qubitendpoint.com`) && (
+        (Method(`GET`) && (
+        Path(`/health`) || Path(`/key`) || Path(`/robots.txt`) || Path(`/version`) || Path(`/`) || Path(`/favicon.ico`) || Path(`/apple`) || Path(`/windows`) || Path(`/oidc/callback`) ||
+        PathRegexp(`^/apple/[^/]+$`)
+        )) ||
+        ((Method(`GET`) || Method(`POST`)) && Path(`/ts2021`)) ||
+        (Method(`HEAD`) && Path(`/machine/ping-response`))
+        )
+      service: headscale-qe
+      tls:
+        certResolver: cloudflare
+    # These paths carry the Authentication ID. Traefik cannot rewrite a path in its access log, so
+    # it does not log them; the relay does, with the ID replaced, into a file CrowdSec reads.
+    # The entrypoint's CrowdSec bouncer still applies.
+    headscale-qe-registration:
+      priority: 110
+      entryPoints: [websecure]
+      rule: >-
+        Host(`hs.qubitendpoint.com`) && (
+        Path(`/register`) || Path(`/auth`) || PathPrefix(`/register/`) || PathPrefix(`/auth/`)
+        )
+      service: headscale-qe-relay
+      observability:
+        accessLogs: false
+        tracing: false
+      tls:
+        certResolver: cloudflare
+    # A mistyped http:// link would otherwise be logged, path included, by the entrypoint redirect.
+    # The same redirect, for these paths only, with no access log.
+    headscale-qe-http-registration:
+      priority: 200
+      entryPoints: [web]
+      rule: >-
+        Host(`hs.qubitendpoint.com`) && (
+        Path(`/register`) || Path(`/auth`) || PathPrefix(`/register/`) || PathPrefix(`/auth/`)
+        )
+      middlewares: [headscale-qe-https]
+      service: noop@internal
+      observability:
+        accessLogs: false
+        tracing: false
+  middlewares:
+    headscale-qe-https:
+      redirectScheme:
+        scheme: https
+        permanent: true
+  services:
+    headscale-qe:
+      loadBalancer:
+        servers:
+          - url: http://headscale-qe:8080
+    headscale-qe-relay:
+      loadBalancer:
+        servers:
+          - url: http://headscale-qe-relay:8080

@@ -1,0 +1,38 @@
+# AUTH-01 (#15) Traefik file-provider PROPOSAL (not applied). Exact host only, existing `websecure`
+# entrypoint, PROPOSED `lecf` resolver. Owner copies it into the existing dynamic config directory after
+# separate authorization (D-KC-TRAEFIK) and attaches Traefik to network central-keycloak-edge.
+#
+# Only the ai-orchestrator realm's public OIDC endpoints and static resources are routed. Not routed
+# (Traefik answers 404): /admin (console and Admin REST), the master realm, the account console, and the
+# client registration endpoint (no open registration). Administration happens inside the container only.
+http:
+  routers:
+    central-keycloak:
+      rule: 'Host(`auth.finestar.hr`) && ( PathPrefix(`/realms/ai-orchestrator/protocol/openid-connect/`) || PathPrefix(`/realms/ai-orchestrator/login-actions/`) || Path(`/realms/ai-orchestrator`) || PathPrefix(`/realms/ai-orchestrator/.well-known/`) || Path(`/.well-known/oauth-authorization-server/realms/ai-orchestrator`) || Path(`/.well-known/openid-configuration/realms/ai-orchestrator`) || PathPrefix(`/resources/`) )'
+      entryPoints: [websecure]
+      service: central-keycloak
+      middlewares: [central-keycloak-headers, central-keycloak-limits, central-keycloak-body]
+      tls:
+        certResolver: lecf
+  services:
+    central-keycloak:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: http://central-keycloak:8080
+  middlewares:
+    central-keycloak-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: false
+        contentTypeNosniff: true
+        referrerPolicy: no-referrer
+        customResponseHeaders:
+          Server: ""
+    central-keycloak-limits:
+      rateLimit:
+        average: 20
+        burst: 40
+    central-keycloak-body:
+      buffering:
+        maxRequestBodyBytes: 65536
