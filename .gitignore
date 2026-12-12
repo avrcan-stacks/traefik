@@ -1,9 +1,26 @@
 # Secrets
 .env
+.env.*
+*.env
+*.env.*
+!.env.example
 secrets/cloudflare/*.api-token
 dynamic/*.crt
 dynamic/*.key
 *.pem
+
+# Cloudflare credentials and secret directories
+# Everything under secrets/ is ignored except the README.
+/secrets/**
+!/secrets/cloudflare/
+!/secrets/cloudflare/README.md
+.secret/
+.secrets/
+*.api-token
+*.api-token.*
+*.token
+.cloudflare*
+cloudflare*.ini
 
 # Runtime volumes / state (never commit)
 letsencrypt/
