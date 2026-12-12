@@ -45,6 +45,22 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
 - Restoring production `letsencrypt/acme.json`
 - Bringing Crowdsec (or other prod middleware backends) locally
 
+## Cloudflare credentials: where they are (production)
+
+Use these paths directly; do **not** search the filesystem for credentials again. This file is in a public repository: write paths and variable names here, never values.
+
+| File | Variable | Scope |
+|---|---|---|
+| `/opt/stacks/traefik/.env` | `CF_DNS_API_TOKEN` | **Default for DNS work here**, including `qubitendpoint.com`. Also used by ACME. All zones |
+| `secrets/cloudflare/cloudflare_certbot_allzones.api-token` | whole file | Source of the token above |
+| `/opt/stacks/mozart/.secret/.env` | `CF_API_TOKEN` | `sibenik1983.hr` only |
+| `/opt/stacks/costaproject/.env` | `CLOUDFLARE_API_TOKEN` | `costaproject.es` only |
+
+- As of 2026-12-12 every `secrets/cloudflare/*.api-token` file holds the same all-zones token, whatever its name or the README says.
+- The same token is also in `/opt/stacks/.cloudflare`, `/opt/stacks/.cloudflare-qubitsecured` (`CLOUDFLARE_API_TOKEN`), `dalekopro/.env`, `qubit/user/.env` (`CLOUDFLARE_API_TOKEN`) and `stay.hr/.env` (`CF_DNS_API_TOKEN`), all under `/opt/stacks/`.
+- Read a token from its file into the script. Never print it or pass it as a command-line argument.
+- Change DNS only when the owner asks for that change. Check for an existing record first.
+
 ## Cloudflare token rotation (production)
 
 Canonical token file and sync scripts live under `secrets/cloudflare/` (prod host only):
