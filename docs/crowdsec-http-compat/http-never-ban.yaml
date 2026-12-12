@@ -1,0 +1,15 @@
+# NOT INSTALLED, NOT TO BE INSTALLED under the owner decisions of 2026-12-12 (no Dell, tailnet or other new exceptions).
+# Kept only as the record of what was evaluated (README section 7-8).
+# PROPOSAL (not installed). Never raise HTTP/SSH alerts for these sources.
+# Install as a local parser: /etc/crowdsec/parsers/s02-enrich/http-never-ban.yaml (beside local/admin-whitelist).
+name: local/http-never-ban
+description: "Owner-approved sources that must never be banned: tailnet range, Headscale clients, monitoring"
+whitelist:
+  reason: "owner-approved never-ban list (traefik#2)"
+  cidr:
+    - "100.64.0.0/10"          # OWNER DECISION (README s.7): tailnet IPv4, Headscale prefix; delete both cidr lines to omit
+    - "fd7a:115c:a1e0::/48"    # tailnet IPv6 (Headscale prefix)
+  # ip:                        # one per line, before activation (README section 7). None is filled in here:
+  #   - "<this server's public addresses, from the host interfaces, owner confirms>"
+  #   - "<the Dell's public egress address: OWNER SUPPLIES>"
+  #   - "<monitoring probe address: OWNER SUPPLIES, or none>"
