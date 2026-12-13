@@ -1,0 +1,26 @@
+[Unit]
+Description=Deliver the lecf turn.qubitendpoint.com PEM pair to the Coturn publisher inbox
+OnSuccess=coturn-certificate-publisher.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/coturn-certificate-delivery.py
+UMask=0077
+TimeoutStartSec=60
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# Only acme.json is visible under /opt, read-only.
+TemporaryFileSystem=/opt:ro
+BindReadOnlyPaths=/opt/stacks/traefik/letsencrypt/acme.json
+ReadWritePaths=/etc/coturn/tls/incoming
+InaccessiblePaths=-/run/docker.sock -/run/containerd
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+LimitCORE=0

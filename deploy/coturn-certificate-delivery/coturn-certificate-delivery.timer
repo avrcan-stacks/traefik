@@ -1,0 +1,10 @@
+[Unit]
+Description=Fallback check for a renewed TURN certificate in Traefik's ACME store
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=6h
+Unit=coturn-certificate-delivery.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+http:
+  routers:
+    coturn-certificate-lecf:
+      entryPoints:
+        - websecure
+      rule: "Host(`turn.qubitendpoint.com`) && ClientIP(`127.0.0.1/32`) && Path(`/.well-known/coturn-certificate-probe`)"
+      service: noop@internal
+      tls:
+        certResolver: lecf
+        domains:
+          - main: turn.qubitendpoint.com

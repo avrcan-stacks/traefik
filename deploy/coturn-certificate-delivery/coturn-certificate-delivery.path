@@ -1,0 +1,9 @@
+[Unit]
+Description=Deliver the TURN certificate whenever Traefik's ACME store changes
+
+[Path]
+PathChanged=/opt/stacks/traefik/letsencrypt/acme.json
+Unit=coturn-certificate-delivery.service
+
+[Install]
+WantedBy=paths.target
